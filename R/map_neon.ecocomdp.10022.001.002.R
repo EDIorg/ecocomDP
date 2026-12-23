@@ -269,7 +269,7 @@ map_neon.ecocomdp.10022.001.002 <- function(
   }
   
   # get HERP taxon table from NEON
-  neon_taxon_table <- neonUtilities::getTaxonTable(
+  neon_taxon_table <- neonOS::getTaxonList(
     taxonType = "HERPETOLOGY", token = my_token) %>%
     dplyr::filter(taxonID %in% data_herp_bycatch$taxonID)
   

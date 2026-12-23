@@ -252,3 +252,81 @@ testthat::test_that("Has datetime parsing option", {
   unlink(paste0(tempdir(), "/d.rds"), recursive = TRUE, force = TRUE)
 })
 
+# Maps NEON herpetology bycatch data ------------------------------------------
+
+testthat::test_that("Maps NEON DP1.10022.001 herpetology data via neonOS::getTaxonList", {
+  testthat::local_mocked_bindings(
+    getTaxonList = function(taxonType = NA, token = NA, ...) {
+      testthat::expect_equal(taxonType, "HERPETOLOGY")
+      data.frame(
+        taxonID = c("ACRBLA", "OTHER"),
+        taxonRank = c("species", "species"),
+        scientificName = c("Acris blanchardi", "Other species"),
+        nameAccordingToID = c("isbn: 9780916984854", "isbn: 0000000000000"),
+        stringsAsFactors = FALSE
+      )
+    },
+    .package = "neonOS"
+  )
+
+  neon_data <- list(
+    issueLog_10022 = data.frame(),
+    bet_fielddata = data.frame(
+      namedLocation = "HARV_001.basePlot.bet",
+      domainID = "D01",
+      siteID = "HARV",
+      plotID = "HARV_001",
+      plotType = "distributed",
+      trapID = "E",
+      nlcdClass = "deciduousForest",
+      decimalLatitude = 42.5,
+      decimalLongitude = -72.1,
+      geodeticDatum = "WGS84",
+      coordinateUncertainty = 10,
+      elevation = 340,
+      elevationUncertainty = 5,
+      setDate = "2020-06-01",
+      collectDate = "2020-06-15",
+      eventID = "HARV.2020.1",
+      trappingDays = 14,
+      sampleCollected = "Y",
+      sampleID = "HARV_001.20200615.E",
+      sampleCondition = "OK",
+      samplingImpractical = "OK",
+      remarks = NA_character_,
+      release = "RELEASE-2023",
+      publicationDate = "2023-01-01",
+      stringsAsFactors = FALSE
+    ),
+    bet_sorting = data.frame(
+      uid = "u1",
+      sampleID = "HARV_001.20200615.E",
+      subsampleID = "sub1",
+      sampleType = "vert bycatch herp",
+      taxonID = "ACRBLA",
+      scientificName = "Acris blanchardi",
+      taxonRank = "species",
+      identificationReferences = NA_character_,
+      individualCount = 1,
+      nativeStatusCode = "N",
+      remarks = NA_character_,
+      stringsAsFactors = FALSE
+    )
+  )
+
+  res <- suppressMessages(
+    ecocomDP:::map_neon.ecocomdp.10022.001.002(neon.data.list = neon_data)
+  )
+
+  expect_true(all(
+    c("location", "location_ancillary", "taxon",
+      "observation", "observation_ancillary", "dataset_summary") %in% names(res)
+  ))
+  expect_equal(nrow(res$taxon), 1)
+  expect_equal(res$taxon$taxon_id, "ACRBLA")
+  expect_equal(res$taxon$taxon_rank, "species")
+  expect_equal(res$taxon$taxon_name, "Acris blanchardi")
+  expect_equal(res$taxon$authority_system, "isbn: 9780916984854")
+  expect_equal(res$dataset_summary$max_num_taxa, 1)
+})
+
